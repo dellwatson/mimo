@@ -5,6 +5,7 @@ import type { Mood } from '@shared/types.ts'
 import { Momo3D } from '@/components/momo-3d'
 import { GeminiNote } from '@/components/gemini-note'
 import { AUTH_ON, retrySignIn, signIn, signOut, useSession } from '@/lib/auth/session'
+import { MOBILE_APP } from '@/lib/platform'
 import { onVoiceProblem, speak, stopSpeaking } from '@/lib/speech'
 import { createStory, type Story } from '@/lib/landing/story'
 import type { Attitude } from '@/lib/momo-attitudes'
@@ -122,6 +123,8 @@ function AuthNotice() {
 export function LandingPage() {
   const { status, note, error } = useSession()
   const waiting = AUTH_ON && status === 'loading' && note === 'making your account' && !error
+  // Phones and the apps: the landing page is the onboarding, and one big button goes to the sign-in screen.
+  const getStarted = AUTH_ON && status === 'signed-out'
   const [size] = useState(momoSize)
   const [playing, setPlaying] = useState(false)
   const [pose, setPose] = useState<{ attitude?: Attitude; mood: Mood }>({ attitude: 'at-ease', mood: 'happy' })
@@ -171,7 +174,11 @@ export function LandingPage() {
       size,
       muted,
       onPose: (attitude, mood) => setPose({ attitude, mood }),
-      onEnd: reset,
+      // In the iOS and Android apps the story is the first-run onboarding: it ends at the sign-in screen.
+      onEnd: () => {
+        reset()
+        if (MOBILE_APP && AUTH_ON) signIn()
+      },
     })
     // In development, the console can step the story: __story.advance(10).
     if (import.meta.env.DEV) (window as unknown as { __story?: Story }).__story = story.current
@@ -199,7 +206,10 @@ export function LandingPage() {
             <button type="button" onClick={toggleMute} aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'} aria-pressed={muted} className="grid size-9 place-items-center rounded-full text-[#fbeee4]/70 hover:bg-white/10 hover:text-[#fbeee4]">
               {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
-            <EnterButton />
+            {/* On a phone the big button at the bottom signs in, so the small one shows only once signed in. */}
+            <span className={getStarted ? 'max-md:hidden' : undefined}>
+              <EnterButton />
+            </span>
           </div>
         </header>
         <AuthNotice />
@@ -239,12 +249,21 @@ export function LandingPage() {
 
       <canvas ref={fx} className="ld-fx" aria-hidden />
 
+      {getStarted && !playing && (
+        <button
+          type="button"
+          onClick={signIn}
+          className="absolute inset-x-5 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-[60] mx-auto block h-12 max-w-sm rounded-full bg-[#fbeee4] text-base font-medium text-[#2a0d1b] shadow-lg transition-transform active:scale-[0.98] md:hidden"
+        >
+          Get started
+        </button>
+      )}
       {playing && (
         <button type="button" onClick={stop} className="absolute right-4 bottom-3 z-[60] rounded-full px-3 py-1 text-xs text-[#fbeee4]/40 hover:text-[#fbeee4] md:right-8 md:bottom-6">
           Stop
         </button>
       )}
-      <p className="absolute bottom-2 left-4 z-[5] text-[10px] text-[#fbeee4]/30 md:left-8">The product, the reviews and the notes are invented samples.</p>
+      <p className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-4 z-[5] text-[10px] text-[#fbeee4]/30 md:left-8">The product, the reviews and the notes are invented samples.</p>
     </section>
   )
 }
