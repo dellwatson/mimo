@@ -39,3 +39,12 @@ scripts/
 
 # Demo videos for the live camera (?demo=live). They show a real person: not published.
 public/demo/
+
+# Firebase config files of the iOS and Android apps. Download them from the Firebase console
+# (Project settings > Your apps). See "Native apps with Tauri" in README.md.
+GoogleService-Info.plist
+google-services.json
+# Android signing keys
+*.keystore
+*.jks
+keystore.properties

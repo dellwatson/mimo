@@ -253,8 +253,10 @@ echo "VITE_API_BASE=https://mimo-firebase.up.railway.app" >> .env.production.loc
 
 Before a build, add the Firebase config file of each app from the Firebase console. They are not in this repository:
 
-- iOS: `GoogleService-Info.plist` in the app target (`src-tauri/gen/apple/`).
-- Android: `google-services.json` in the app module (`src-tauri/gen/android/app/`).
+- iOS: `src-tauri/gen/apple/GoogleService-Info.plist`. A build step copies it into the app.
+- Android: `src-tauri/firebase/google-services.json`. Copy it to `src-tauri/gen/android/app/` after `tauri android init`.
+
+Both files are in `.gitignore`. They hold public project identifiers, not secrets, but they are kept out of the public repository. The Android signing keys (`*.keystore`, `*.jks`) are ignored too. A SHA-1 fingerprint is public: it goes into the Firebase console, not into a file.
 
 Build steps:
 
