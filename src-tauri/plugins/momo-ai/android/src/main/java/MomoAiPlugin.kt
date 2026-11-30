@@ -172,7 +172,8 @@ class MomoAiPlugin(private val activity: Activity) : Plugin(activity) {
       if (device == "downloadable") {
         try {
           FirebaseAIOnDevice.download().collect { status ->
-            if (status is DownloadStatus.DownloadFailed) throw IllegalStateException(status.exception.toString())
+            // The exception type of DownloadFailed is in a Firebase module that is not on the compile class path, so only its text is used.
+            if (status is DownloadStatus.DownloadFailed) throw IllegalStateException(status.toString())
           }
           device = deviceModel().first
         } catch (e: Exception) {

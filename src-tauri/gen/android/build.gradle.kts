@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         classpath("com.android.tools.build:gradle:9.3.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
         // Reads app/google-services.json (Firebase). The file is not in git: see README.md.
         classpath("com.google.gms:google-services:4.4.2")
     }
