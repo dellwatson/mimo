@@ -1,3 +1,3 @@
 [default]
-description = "Lets the momo web app ask the on-device and cloud models through Firebase AI Logic."
-permissions = ["allow-status", "allow-prepare", "allow-generate"]
+description = "Lets the momo web app ask the on-device and cloud models through Firebase AI Logic, and sign in with Google."
+permissions = ["allow-status", "allow-prepare", "allow-generate", "allow-google-sign-in"]

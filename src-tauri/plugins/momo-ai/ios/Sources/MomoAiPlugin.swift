@@ -1,3 +1,5 @@
+import AuthenticationServices
+import CryptoKit
 import FirebaseAILogic
 import FirebaseAppCheck
 import FirebaseCore
@@ -76,6 +78,9 @@ private let onDeviceModelPrefix = "apple-foundation-models"
 
 class MomoAiPlugin: Plugin {
   private var configured = false
+  /// The open Google sign-in sheet. It must stay referenced until it ends.
+  fileprivate var signInSession: ASWebAuthenticationSession?
+  fileprivate let signInAnchor = SignInAnchor()
   private var configProblem: String?
 
   @objc public override func load(webview: WKWebView) {
@@ -192,6 +197,104 @@ class MomoAiPlugin: Plugin {
       } catch {
         let code = args.mode == "only_on_device" ? "on_device_unavailable" : "failed"
         invoke.reject("\(code): \(error.localizedDescription)")
+      }
+    }
+  }
+}
+
+// MARK: Google sign-in
+
+/// Where the Google sign-in sheet shows: the app's key window.
+private final class SignInAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    UIApplication.shared.connectedScenes
+      .compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }
+      .first ?? ASPresentationAnchor()
+  }
+}
+
+private struct GoogleSignInOut: Encodable {
+  let idToken: String
+}
+
+private func base64url(_ data: Data) -> String {
+  data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+}
+
+extension MomoAiPlugin {
+  /// Google sign-in in the system sheet (ASWebAuthenticationSession), OAuth 2.0 with PKCE.
+  /// The client id is the iOS OAuth client in GoogleService-Info.plist (CLIENT_ID), which Firebase makes
+  /// when Google sign-in is on. The ID token goes back to the web app, which gives it to Firebase Authentication.
+  /// Network use: one token request after the person signs in. Nothing else.
+  @objc public func googleSignIn(_ invoke: Invoke) {
+    guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+      let info = NSDictionary(contentsOfFile: path),
+      let clientId = info["CLIENT_ID"] as? String,
+      let scheme = info["REVERSED_CLIENT_ID"] as? String
+    else {
+      invoke.reject("not_configured: GoogleService-Info.plist has no CLIENT_ID. Turn on Google sign-in in Firebase, then download the file again.")
+      return
+    }
+    var bytes = [UInt8](repeating: 0, count: 32)
+    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    let verifier = base64url(Data(bytes))
+    let challenge = base64url(Data(SHA256.hash(data: Data(verifier.utf8))))
+    let redirect = "\(scheme):/oauth2redirect"
+    var auth = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+    auth.queryItems = [
+      URLQueryItem(name: "client_id", value: clientId),
+      URLQueryItem(name: "redirect_uri", value: redirect),
+      URLQueryItem(name: "response_type", value: "code"),
+      URLQueryItem(name: "scope", value: "openid email profile"),
+      URLQueryItem(name: "code_challenge", value: challenge),
+      URLQueryItem(name: "code_challenge_method", value: "S256"),
+      URLQueryItem(name: "prompt", value: "select_account"),
+    ]
+    DispatchQueue.main.async {
+      let session = ASWebAuthenticationSession(url: auth.url!, callbackURLScheme: scheme) { url, error in
+        self.signInSession = nil
+        if let error = error {
+          if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+            invoke.reject("cancelled: the person closed the sign-in sheet")
+          } else {
+            invoke.reject("failed: \(error.localizedDescription)")
+          }
+          return
+        }
+        guard let url = url,
+          let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value
+        else {
+          invoke.reject("failed: Google sent no sign-in code")
+          return
+        }
+        var form = URLComponents()
+        form.queryItems = [
+          URLQueryItem(name: "code", value: code),
+          URLQueryItem(name: "client_id", value: clientId),
+          URLQueryItem(name: "redirect_uri", value: redirect),
+          URLQueryItem(name: "grant_type", value: "authorization_code"),
+          URLQueryItem(name: "code_verifier", value: verifier),
+        ]
+        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        URLSession.shared.dataTask(with: request) { data, _, error in
+          guard let data = data,
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let idToken = json["id_token"] as? String
+          else {
+            invoke.reject("failed: the Google token request failed\(error.map { ": \($0.localizedDescription)" } ?? "")")
+            return
+          }
+          invoke.resolve(GoogleSignInOut(idToken: idToken))
+        }.resume()
+      }
+      session.presentationContextProvider = self.signInAnchor
+      self.signInSession = session
+      if !session.start() {
+        self.signInSession = nil
+        invoke.reject("failed: the sign-in sheet did not open")
       }
     }
   }

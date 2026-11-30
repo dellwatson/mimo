@@ -17,6 +17,13 @@ pub(crate) async fn prepare<R: Runtime>(app: AppHandle<R>) -> Result<PrepareResp
   app.momo_ai().prepare().await
 }
 
+/// Google sign-in with the system sheet (iOS) or Credential Manager (Android).
+/// A web view cannot show Google's sign-in page, so the apps do it natively.
+#[command]
+pub(crate) async fn google_sign_in<R: Runtime>(app: AppHandle<R>) -> Result<GoogleSignInResponse> {
+  app.momo_ai().google_sign_in().await
+}
+
 /// `on_text` gets `{ "text": "<the answer so far>" }` while the model writes.
 #[command]
 pub(crate) async fn generate<R: Runtime>(

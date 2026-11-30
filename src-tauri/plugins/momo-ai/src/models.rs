@@ -50,3 +50,10 @@ pub struct GenerateResponse {
   pub source: String,
   pub model: Option<String>,
 }
+
+/// The Google ID token from the native sign-in. The web app gives it to Firebase Authentication.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleSignInResponse {
+  pub id_token: String,
+}

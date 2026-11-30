@@ -2,7 +2,7 @@ import { firebaseConfig } from '@/lib/ai/config'
 import { createStore, useStore } from '@/lib/store'
 
 // Who is signed in. Two ways to sign in, behind one small adapter:
-// - Firebase Authentication (the VITE_FIREBASE_* values are set): Google, or a guest account.
+// - Firebase Authentication (the VITE_FIREBASE_* values are set): Google.
 //   See /Users/Shared/momo/.claude/worktrees/mimo-firebase/src/lib/auth/firebase-auth.tsx.
 // - A local test user (no Firebase config, development only): an id kept in this browser.
 //   See /Users/Shared/momo/.claude/worktrees/mimo-firebase/src/lib/auth/dev-user.ts.

@@ -1,4 +1,4 @@
-const COMMANDS: &[&str] = &["status", "prepare", "generate"];
+const COMMANDS: &[&str] = &["status", "prepare", "generate", "google_sign_in"];
 
 fn main() {
   tauri_plugin::Builder::new(COMMANDS)

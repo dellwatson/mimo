@@ -12,6 +12,11 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.InferenceMode
@@ -109,6 +114,37 @@ class MomoAiPlugin(private val activity: Activity) : Plugin(activity) {
     } catch (e: Exception) {
       "unavailable" to "The on-device model check failed: ${e.message}"
     }
+
+  /**
+   * Google sign-in with Credential Manager. The client id is the web OAuth client that Firebase makes
+   * (default_web_client_id, from google-services.json through the Google services Gradle plugin).
+   * The ID token goes back to the web app, which gives it to Firebase Authentication.
+   * Firebase needs the SHA-1 of the signing key on the Android app, or Google refuses the sign-in.
+   */
+  @Command
+  fun googleSignIn(invoke: Invoke) {
+    val res = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
+    if (res == 0) {
+      invoke.reject("not_configured: google-services.json has no web client id. Turn on Google sign-in in Firebase, then download the file again.")
+      return
+    }
+    val clientId = activity.getString(res)
+    scope.launch {
+      try {
+        val option = GetSignInWithGoogleOption.Builder(clientId).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val result = CredentialManager.create(activity).getCredential(activity, request)
+        val token = GoogleIdTokenCredential.createFrom(result.credential.data).idToken
+        val out = JSObject()
+        out.put("idToken", token)
+        invoke.resolve(out)
+      } catch (e: GetCredentialCancellationException) {
+        invoke.reject("cancelled: the person closed the sign-in sheet")
+      } catch (e: Exception) {
+        invoke.reject("failed: ${e.message}")
+      }
+    }
+  }
 
   @Command
   fun status(invoke: Invoke) {

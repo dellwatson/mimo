@@ -28,6 +28,10 @@ impl<R: Runtime> MomoAi<R> {
     Err(crate::Error::Unsupported)
   }
 
+  pub async fn google_sign_in(&self) -> crate::Result<GoogleSignInResponse> {
+    Err(crate::Error::Unsupported)
+  }
+
   pub async fn generate(
     &self,
     _request: GenerateRequest,

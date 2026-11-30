@@ -5,16 +5,19 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { authUiStore, sessionStore, setAdapter } from '@/lib/auth/session'
 import { firebaseApp } from '@/lib/firebase'
+import { MOBILE_APP } from '@/lib/platform'
 import { useStore } from '@/lib/store'
 
-// Sign-in with Firebase Authentication: Google (a popup), or a guest account (anonymous sign-in).
+// Sign-in with Firebase Authentication: Google only. mimo keeps a personal record, so it needs a real account.
+// Google on the web: a popup. Google in the iOS and Android apps: the native sheet of the plugin momo-ai
+// (src-tauri/plugins/momo-ai), which gives a Google ID token; Firebase signs in with that token.
 // This module loads in its own chunk, beside the app: the landing page does not wait for it.
-// It uses the same Firebase app as AI Logic (/Users/Shared/momo/.claude/worktrees/mimo-firebase/src/lib/firebase.ts).
+// It uses the same Firebase app as AI Logic (src/lib/firebase.ts).
 //
-// Firebase console, required: Authentication > Sign-in method > Google on, Anonymous on;
+// Firebase console, required: Authentication > Sign-in method > Google on;
 // Authentication > Settings > Authorized domains lists the domain of the deployed app.
 //
-// The server checks the ID token: /Users/Shared/momo/.claude/worktrees/mimo-firebase/server/auth.ts.
+// The server checks the ID token: server/auth.ts.
 // Network use: the SDK refreshes the ID token when a call asks for one and the old one is near its end
 // (one hour). Nothing here runs on a timer.
 
@@ -48,6 +51,11 @@ async function start(): Promise<() => void> {
 
 /** Words for the person, for the errors that are likely. */
 function words(err: unknown): string | undefined {
+  // The native sheet rejects with "<code>: <reason>".
+  const native = typeof err === 'string' ? err : ''
+  if (native.startsWith('cancelled')) return undefined
+  if (native.startsWith('not_configured')) return 'Google sign-in is not set up in this app yet.'
+  if (native) return 'Google sign-in did not work. Try again.'
   const code = (err as { code?: string }).code ?? ''
   // The person closed the popup: not an error.
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return undefined
@@ -93,9 +101,16 @@ export default function FirebaseAuth() {
   return <SignInDialog />
 }
 
+/** The Google ID token from the native sheet (iOS and Android). It rejects with "<code>: <reason>". */
+async function nativeGoogleToken(): Promise<string> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  const out = await invoke<{ idToken: string }>('plugin:momo-ai|google_sign_in')
+  return out.idToken
+}
+
 function SignInDialog() {
   const open = useStore(authUiStore, (s) => s.open)
-  const [busy, setBusy] = useState<'google' | 'guest'>()
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const close = () => {
     authUiStore.set({ open: false })
@@ -103,16 +118,19 @@ function SignInDialog() {
   }
 
   // The click starts the popup in the same task: browsers stop a popup that opens later.
-  const run = (way: 'google' | 'guest') => {
-    setBusy(way)
+  const run = () => {
+    setBusy(true)
     setError(undefined)
     load()
-      .then(({ sdk, auth }) => (way === 'google' ? sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()) : sdk.signInAnonymously(auth)))
+      .then(({ sdk, auth }) => {
+        if (!MOBILE_APP) return sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider())
+        return nativeGoogleToken().then((idToken) => sdk.signInWithCredential(auth, sdk.GoogleAuthProvider.credential(idToken)))
+      })
       .then(close, (err) => {
-        console.warn(`[auth] sign-in failed: ${(err as { code?: string }).code ?? (err as Error).message}`)
+        console.warn(`[auth] sign-in failed: ${typeof err === "string" ? err : ((err as { code?: string }).code ?? (err as Error).message)}`)
         setError(words(err))
       })
-      .finally(() => setBusy(undefined))
+      .finally(() => setBusy(false))
   }
 
   return (
@@ -123,11 +141,8 @@ function SignInDialog() {
           <DialogDescription>Your stories and your shelf stay with your account.</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Button type="button" className="h-11 w-full rounded-full" disabled={!!busy} onClick={() => run('google')}>
-            {busy === 'google' && <Loader2 className="animate-spin" />} Continue with Google
-          </Button>
-          <Button type="button" variant="outline" className="h-11 w-full rounded-full" disabled={!!busy} onClick={() => run('guest')}>
-            {busy === 'guest' && <Loader2 className="animate-spin" />} Try as a guest
+          <Button type="button" className="h-11 w-full rounded-full" disabled={busy} onClick={run}>
+            {busy && <Loader2 className="animate-spin" />} Continue with Google
           </Button>
           {error && (
             <p role="alert" className="text-sm text-destructive">

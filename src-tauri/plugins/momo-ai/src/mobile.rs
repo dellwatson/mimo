@@ -52,6 +52,14 @@ impl<R: Runtime> MomoAi<R> {
       .map_err(Into::into)
   }
 
+  pub async fn google_sign_in(&self) -> crate::Result<GoogleSignInResponse> {
+    self
+      .0
+      .run_mobile_plugin_async("googleSignIn", ())
+      .await
+      .map_err(Into::into)
+  }
+
   pub async fn generate(
     &self,
     request: GenerateRequest,

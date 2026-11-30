@@ -45,7 +45,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     .invoke_handler(tauri::generate_handler![
       commands::status,
       commands::prepare,
-      commands::generate
+      commands::generate,
+      commands::google_sign_in
     ])
     .setup(|app, api| {
       #[cfg(mobile)]
