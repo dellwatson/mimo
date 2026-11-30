@@ -18,13 +18,29 @@ import { useVoice, voiceStore } from '@/state/voice'
 // Small avatars use the plush 2D avatar (Mascot): each 3D momo needs its own
 // WebGL context.
 
-/** The renderer this device is set to: localStorage `momo.renderer` = `2d` selects the 2D canvas momo. */
+/**
+ * A device with little memory or few cores: the 3D fur makes it slow and hot, so it gets the 2D momo.
+ * navigator.deviceMemory is in GB, rounded down (Chrome and the Android web view; Safari has none).
+ * Example: a Samsung Galaxy A11 reports 2.
+ */
+function lowEndDevice(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) return true
+  return typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 2
+}
+
+/**
+ * The renderer for this device. localStorage `momo.renderer` (`2d` or `3d`) wins when it is set.
+ * Without it, a low-end device gets the 2D canvas momo, and every other device the 3D momo.
+ */
 function devicePrefers(): '3d' | '2d' {
   try {
-    return localStorage.getItem('momo.renderer') === '2d' ? '2d' : '3d'
+    const set = localStorage.getItem('momo.renderer')
+    if (set === '2d' || set === '3d') return set
   } catch {
-    return '3d'
+    // No storage: decide from the device.
   }
+  return lowEndDevice() ? '2d' : '3d'
 }
 
 export function Momo3D({
