@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbeee4"/>
+      <stop offset="1" stop-color="#f4d3c4"/>
+    </linearGradient>
+    <radialGradient id="peach" cx="0.38" cy="0.32" r="0.85">
+      <stop offset="0" stop-color="#ffb7a0"/>
+      <stop offset="0.55" stop-color="#f0806f"/>
+      <stop offset="1" stop-color="#c8485a"/>
+    </radialGradient>
+  </defs>
+  <!-- peach body -->
+  <path d="M512 270 C640 205 810 270 815 478 C820 690 670 830 512 830 C354 830 204 690 209 478 C214 270 384 205 512 270 Z" fill="url(#peach)"/>
+  <!-- cleft -->
+  <path d="M512 272 C470 380 480 560 512 700" fill="none" stroke="#b83f52" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  <!-- leaf -->
+  <path d="M520 268 C560 170 680 140 760 175 C735 265 625 300 520 268 Z" fill="#6f9a62"/>
+  <path d="M530 262 C590 220 650 200 730 185" fill="none" stroke="#4f7a47" stroke-width="8" stroke-linecap="round"/>
+  <!-- face -->
+  <ellipse cx="400" cy="520" rx="22" ry="30" fill="#4a1c27"/>
+  <ellipse cx="624" cy="520" rx="22" ry="30" fill="#4a1c27"/>
+  <circle cx="392" cy="508" r="7" fill="#fff"/>
+  <circle cx="616" cy="508" r="7" fill="#fff"/>
+  <path d="M470 585 Q512 628 554 585" fill="none" stroke="#4a1c27" stroke-width="16" stroke-linecap="round"/>
+  <ellipse cx="338" cy="585" rx="42" ry="26" fill="#ff8a8a" fill-opacity="0.55"/>
+  <ellipse cx="686" cy="585" rx="42" ry="26" fill="#ff8a8a" fill-opacity="0.55"/>
+  <!-- highlight -->
+  <path d="M290 400 C305 340 350 305 395 295" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="22" stroke-linecap="round"/>
+</svg>

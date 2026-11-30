@@ -1,0 +1,150 @@
+/* The story landing page (/landing). Only transform and opacity move. */
+
+.l1-stage {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: #fbeee4;
+  isolation: isolate;
+}
+
+/* One colour wash per part of the story. They cross-fade; no gradient is animated. */
+.l1-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  pointer-events: none;
+}
+.l1-wash-loud { background: radial-gradient(120% 90% at 50% 40%, #ffd9d2 0%, #f7a8a8 55%, #e2717f 100%); }
+.l1-wash-hot { background: radial-gradient(90% 70% at 50% 42%, #ffb9a8 0%, #e8566c 60%, #8f1f3d 100%); }
+.l1-wash-calm { background: radial-gradient(110% 80% at 50% 38%, #ffffff 0%, #e9f7f0 45%, #fbeee4 100%); }
+.l1-stage[data-act='2'] .l1-wash-loud,
+.l1-stage[data-act='3'] .l1-wash-hot,
+.l1-stage[data-act='4'] .l1-wash-calm,
+.l1-stage[data-act='5'] .l1-wash-calm,
+.l1-stage[data-act='6'] .l1-wash-calm { opacity: 1; }
+
+/* momo */
+.l1-momo {
+  position: absolute;
+  left: 50%;
+  top: var(--momo-top, 40%);
+  translate: -50% -50%;
+  z-index: 10;
+  transition: top 700ms cubic-bezier(0.22, 1, 0.36, 1), scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.l1-stage[data-act='5'] .l1-momo,
+.l1-stage[data-act='6'] .l1-momo { --momo-top: 27%; scale: 0.8; }
+.l1-stage[data-act='4'] .l1-momo { --momo-top: 32%; scale: 0.9; }
+
+/* The ring that pushes the ads away. */
+.l1-ring {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 40vmin;
+  height: 40vmin;
+  margin: -20vmin 0 0 -20vmin;
+  border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 60px 10px rgb(255 255 255 / 0.5);
+  z-index: 30;
+  pointer-events: none;
+  animation: l1-ring 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes l1-ring {
+  from { scale: 0.2; opacity: 1; }
+  to { scale: 6; opacity: 0; }
+}
+
+/* Ad cards: fixed place, the transform carries rotation and the push away. */
+.l1-ad {
+  position: absolute;
+  width: min(15.5rem, 62vw);
+  transform: translate(-50%, -50%) translate(var(--bx, 0px), var(--by, 0px)) rotate(var(--r, 0deg));
+  transition: transform 800ms cubic-bezier(0.3, 0, 0.2, 1), opacity 600ms ease-in;
+  transition-delay: var(--bd, 0ms);
+  animation: l1-pop 380ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  will-change: transform;
+}
+.l1-ad[data-out='true'] { opacity: 0; }
+@keyframes l1-pop {
+  from { scale: 0.55; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+.l1-stage[data-act='3'] .l1-ads { animation: l1-jitter 140ms steps(2) infinite; }
+@keyframes l1-jitter {
+  0% { translate: 0 0; }
+  50% { translate: 2px -1px; }
+  100% { translate: -1px 2px; }
+}
+
+/* A word that momo throws out, next to its head. */
+.l1-shout {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 35;
+  pointer-events: none;
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  animation: l1-shout 1500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes l1-shout {
+  0% { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(0.3); }
+  14% { opacity: 1; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.12); }
+  24% { transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx), calc(var(--sy) - 28px)) rotate(var(--sr)) scale(1); }
+}
+
+/* Caption: each word comes up as momo says it. */
+.l1-word {
+  opacity: 0.28;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+.l1-word[data-on='true'] { opacity: 1; }
+.l1-word[data-now='true'] { color: var(--primary); }
+
+/* Honest reviews. */
+.l1-real {
+  opacity: 0;
+  scale: 0.9;
+  translate: 0 16px;
+  transition: opacity 500ms ease, scale 600ms cubic-bezier(0.22, 1, 0.36, 1), translate 600ms cubic-bezier(0.22, 1, 0.36, 1), rotate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.l1-real[data-on='true'] { opacity: 1; scale: 1; translate: 0 0; }
+.l1-chip { animation: l1-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.l1-fade { animation: l1-fade 600ms ease both; }
+@keyframes l1-fade {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Phones: the three reviews are a deck. The first one is on top; the others show behind it. */
+@media (max-width: 639px) {
+  .l1-reals { display: grid; }
+  .l1-reals > .l1-real { grid-area: 1 / 1; }
+  .l1-reals > .l1-real:nth-child(1)[data-on='true'] { rotate: -5deg; translate: -14px 8px; }
+  .l1-reals > .l1-real:nth-child(3)[data-on='true'] { rotate: 5deg; translate: 14px 10px; }
+  .l1-reals > .l1-real:nth-child(2) { z-index: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l1-ad, .l1-chip, .l1-fade { animation: none; }
+  .l1-ad { transition: opacity 300ms ease; --bx: 0px !important; --by: 0px !important; }
+  .l1-stage[data-act='3'] .l1-ads { animation: none; }
+  .l1-ring { display: none; }
+  .l1-shout { animation-name: l1-shout-calm; }
+  .l1-real, .l1-momo { transition: opacity 300ms ease; }
+}
+@keyframes l1-shout-calm {
+  0% { opacity: 0; transform: translate(var(--sx), var(--sy)); }
+  15%, 80% { opacity: 1; transform: translate(var(--sx), var(--sy)); }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)); }
+}

@@ -1,0 +1,228 @@
+/* The story landing page (/landing). The engine (src/lib/landing/story.ts)
+   makes the cards, the notes and the flying words, and moves them with
+   transforms. momo's centre is at 50% / 46% (30% on a phone): the engine
+   uses the same numbers (momoAt). */
+
+.ld-stage {
+  --my: 46%;
+  position: relative;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fbeee4;
+  background: radial-gradient(70% 70% at 50% var(--my), #5a1830 0%, #2a0d1b 55%, #12070d 100%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-width: 639px) {
+  .ld-stage { --my: 30%; }
+}
+.ld-world { position: absolute; inset: 0; will-change: transform; }
+
+.ld-hero { position: absolute; inset-inline: 0; bottom: max(6vh, 2.5rem); padding-inline: 1.25rem; text-align: center; transition: opacity 300ms ease; }
+.ld-stage[data-playing='true'] .ld-hero { opacity: 0; pointer-events: none; }
+.ld-hero h1 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 4.6vw, 3.8rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ld-hero h1 span { display: inline-block; white-space: nowrap; }
+.ld-hero h1 span:nth-child(2) { font-style: italic; color: rgb(251 238 228 / 0.45); }
+.ld-hero h1 span:nth-child(3) { color: #ffd27a; }
+
+.ld-momo { position: absolute; left: 50%; top: var(--my); translate: -50% -50%; z-index: 10; will-change: transform; }
+.ld-aura {
+  position: absolute;
+  left: 50%;
+  top: var(--my);
+  z-index: 9;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(255 244 200 / 0.95) 0%, rgb(255 190 70 / 0.7) 38%, rgb(255 110 40 / 0.3) 66%, transparent 100%);
+  filter: blur(14px);
+  will-change: transform, opacity;
+}
+
+.ld-cards, .ld-words { position: absolute; inset: 0; pointer-events: none; }
+.ld-cards { z-index: 20; }
+.ld-words { z-index: 30; }
+.ld-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+
+/* The names of the three places, above their cards. Wide screens only. */
+.ld-lane {
+  position: absolute;
+  z-index: 15;
+  translate: -50% -50%;
+  border-radius: 99px;
+  border: 1px solid rgb(251 238 228 / 0.25);
+  padding: 0.2rem 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(251 238 228 / 0.8);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.ld-lane-yt { left: 16%; top: 18.5%; }
+.ld-lane-ig { left: 84%; top: 18.5%; }
+.ld-lane-x { left: 50%; top: 78.5%; }
+@media (min-width: 640px) {
+  .ld-stage[data-lanes='true'] .ld-lane { opacity: 1; }
+}
+
+/* Cards: light paper on the dark stage. */
+.ld-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.7rem 0.85rem 0.8rem;
+  border-radius: 1.1rem;
+  background: #fff6ee;
+  color: #2a0d1b;
+  box-shadow: 0 16px 36px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.5) inset;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.ld-yt { background: #ffe9e4; }
+.ld-ig { background: #f9e6fd; }
+.ld-x { background: #e6eefc; }
+
+.ld-src { display: flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; }
+.ld-src i { width: 0.7rem; height: 0.7rem; flex-shrink: 0; border-radius: 50%; background: #2a0d1b; }
+.ld-yt .ld-src i { background: #e5484d; border-radius: 0.2rem; }
+.ld-ig .ld-src i { background: linear-gradient(135deg, #f9a03f, #d6336c, #7048e8); border-radius: 0.25rem; }
+.ld-x .ld-src i { background: #1c2733; }
+.ld-src b { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.ld-src span { margin-left: auto; color: rgb(42 13 27 / 0.55); font-variant-numeric: tabular-nums; }
+.ld-say { margin-top: 0.3rem; font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.ld-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.45rem; }
+.ld-chips span { border-radius: 99px; background: rgb(42 13 27 / 0.09); padding: 0.1rem 0.5rem; font-size: 0.68rem; font-weight: 600; color: rgb(42 13 27 / 0.75); white-space: nowrap; }
+.ld-chips .ld-paid { background: #2a0d1b; color: #ffd27a; }
+
+/* The question, with the count of the answers. */
+.ld-q { background: #fff6ee; text-align: center; border-radius: 1.4rem; }
+.ld-q .ld-src { justify-content: center; }
+.ld-q .ld-src span { margin-left: 0; }
+.ld-q .ld-src i { background: #ffb3bf; }
+.ld-q u { text-decoration: none; box-shadow: inset 0 -0.45em 0 rgb(255 210 122 / 0.6); }
+.ld-q em { font-style: italic; transition: color 300ms ease, box-shadow 300ms ease; }
+.ld-q[data-mine='true'] em { color: #c2255c; box-shadow: inset 0 -0.2em 0 #ffb3bf; }
+.ld-tally { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.5rem; transition: opacity 400ms ease; }
+.ld-tally span { display: inline-block; border-radius: 99px; background: rgb(42 13 27 / 0.09); padding: 0.12rem 0.6rem; font-size: 0.72rem; font-weight: 600; }
+.ld-tally b { font-variant-numeric: tabular-nums; }
+.ld-tally .ld-paid { background: #2a0d1b; color: #ffd27a; }
+.ld-q[data-off='true'] .ld-tally { opacity: 0.35; text-decoration: line-through; }
+
+/* A stamp: the word that momo threw at the card. */
+.ld-stamp {
+  position: absolute;
+  right: -0.4rem;
+  top: -0.75rem;
+  rotate: 6deg;
+  border-radius: 0.5rem;
+  border: 2px solid currentColor;
+  padding: 0.12rem 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -4px rgb(0 0 0 / 0.5);
+  animation: ld-land 280ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.ld-stamp[data-n='1'] { right: auto; left: -0.4rem; rotate: -7deg; top: auto; bottom: -0.7rem; }
+.ld-stamp[data-n='2'] { right: 1.5rem; top: auto; bottom: -0.8rem; rotate: 3deg; }
+.ld-stamp.ld-good { background: #d8f8e4; color: #0f6b3c; }
+.ld-stamp.ld-bad { background: #ff5a6e; color: #fff; border-color: #fff; }
+.ld-stamp.ld-plain { background: #fff; color: #2a0d1b; }
+@keyframes ld-land {
+  from { scale: 2.2; opacity: 0.3; }
+  to { scale: 1; opacity: 1; }
+}
+
+/* A word in the air. */
+.ld-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffe9a8;
+  text-shadow: 0 0 18px rgb(255 150 50 / 0.95), 0 3px 0 #8f1f3d;
+  will-change: transform;
+}
+
+/* A note that the person shared. */
+.ld-note { padding: 0.55rem 0.8rem 0.65rem; border-radius: 0.95rem; background: #2c1622; color: #fbeee4; box-shadow: 0 0 0 1px rgb(255 210 122 / 0.35) inset, 0 14px 30px -12px rgb(0 0 0 / 0.8); transition: background 300ms ease, box-shadow 300ms ease; }
+.ld-note small { display: block; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd27a; }
+.ld-note p { margin-top: 0.15rem; font-size: 0.9rem; font-weight: 600; line-height: 1.2; }
+.ld-note[data-lit='true'] { background: #4a2a1c; box-shadow: 0 0 0 1.5px #ffd27a inset, 0 0 26px rgb(255 190 80 / 0.55); }
+.ld-note[data-back='true'] { filter: brightness(0.5); }
+
+/* The answer. */
+.ld-answer { padding: 0.9rem 1.2rem 1rem; border-radius: 1.5rem; background: #fff6ee; text-align: center; box-shadow: 0 0 0 2px #ffd27a, 0 0 50px rgb(255 190 80 / 0.5), 0 20px 40px -12px rgb(0 0 0 / 0.8); }
+.ld-answer small { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #c2255c; }
+.ld-answer .ld-say { margin-top: 0.1rem; font-size: clamp(1.4rem, 3vw, 1.9rem); }
+.ld-answer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; margin-top: 0.6rem; }
+.ld-answer li { border-radius: 99px; background: #2a0d1b; color: #fff6ee; padding: 0.28rem 0.8rem; font-size: 0.82rem; font-weight: 600; opacity: 0.12; scale: 0.92; transition: opacity 200ms ease, scale 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.ld-answer li[data-on='true'] { opacity: 1; scale: 1; }
+.ld-foot { margin-top: 0.6rem; font-size: 0.7rem; color: rgb(42 13 27 / 0.6); }
+
+/* What momo says, below momo. */
+.ld-caption {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--my) + var(--ms) / 2 + 0.5rem);
+  z-index: 50;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(calc(100vw - 2rem), 25rem);
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(1.05rem, 2.1vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+  border-radius: 1rem;
+  background: rgb(18 7 13 / 0.78);
+  padding: 0.35rem 0.9rem 0.45rem;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+.ld-caption[data-on='true'] { opacity: 1; }
+.ld-caption span { color: rgb(251 238 228 / 0.5); transition: color 80ms linear; }
+.ld-caption span[data-on='true'] { color: #fff; }
+.ld-caption[data-loud='true'] { font-size: clamp(1.3rem, 2.8vw, 2rem); font-style: italic; }
+.ld-caption[data-loud='true'] span[data-on='true'] { color: #ffd27a; }
+
+.ld-hint { animation: ld-hint 2.4s ease-in-out infinite; }
+@keyframes ld-hint {
+  0%, 100% { translate: -50% 0; }
+  50% { translate: -50% -4px; }
+}
+@media (max-width: 639px) {
+  .ld-card { padding: 0.5rem 0.6rem 0.6rem; border-radius: 0.9rem; }
+  .ld-say { font-size: 0.88rem; }
+  .ld-chips span { font-size: 0.6rem; padding: 0.06rem 0.4rem; }
+  .ld-src { font-size: 0.6rem; }
+  .ld-q .ld-say { font-size: 1rem; }
+  .ld-note p { font-size: 0.8rem; }
+  .ld-hero { bottom: auto; top: calc(var(--my) + var(--ms) / 2 + 4.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-hint, .ld-stamp { animation: none; }
+}
