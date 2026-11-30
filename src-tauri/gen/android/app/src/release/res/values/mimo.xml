@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The test APK is not from Google Play, so it cannot pass Play Integrity.
+         The plugin momo-ai then uses the App Check debug provider: register the debug token
+         that the app prints in Logcat in the Firebase console (App Check > Apps > Manage debug tokens). -->
+    <bool name="mimo_appcheck_debug">true</bool>
+</resources>

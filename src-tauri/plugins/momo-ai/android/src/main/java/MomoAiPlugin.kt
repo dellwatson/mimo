@@ -92,9 +92,13 @@ class MomoAiPlugin(private val activity: Activity) : Plugin(activity) {
         return
       }
       val debuggable = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-      // A debuggable build prints a debug token in Logcat. Register it in the Firebase console.
+      // A test build that is not from Google Play (the hackathon APK) cannot pass Play Integrity, so the app
+      // module can ask for the debug provider with the resource bool mimo_appcheck_debug.
+      val flag = activity.resources.getIdentifier("mimo_appcheck_debug", "bool", activity.packageName)
+      val debugProvider = debuggable || (flag != 0 && activity.resources.getBoolean(flag))
+      // The debug provider prints a debug token in Logcat. Register it in the Firebase console.
       FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(
-        if (debuggable) DebugAppCheckProviderFactory.getInstance() else PlayIntegrityAppCheckProviderFactory.getInstance()
+        if (debugProvider) DebugAppCheckProviderFactory.getInstance() else PlayIntegrityAppCheckProviderFactory.getInstance()
       )
       configured = true
     } catch (e: Exception) {
