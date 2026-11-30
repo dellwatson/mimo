@@ -10,7 +10,7 @@ mimo is an AI beauty companion. Its AI runs on your device when the device has a
 | iOS | TestFlight: https://testflight.apple.com/join/hAEECakz | Apple Foundation Models |
 | Android | APK file: [`artifacts/apk/mimo.apk`](artifacts/apk/) | Gemini Nano |
 
-mimo keeps a personal record for each user, so you sign in first (Firebase Authentication). Select "Sign in", then "Continue with Google". To test without your Google account, select "Try as a guest": Firebase makes an anonymous account, and its data stays apart from every other user. Chrome on a desktop computer gives on-device answers after the model download, which mimo asks for first. Every other browser gets cloud answers.
+mimo keeps a personal record for each user, so you sign in first (Firebase Authentication). Select "Sign in", then "Continue with Google". Any Google account works, and its data stays apart from every other user. Chrome on a desktop computer gives on-device answers after the model download, which mimo asks for first. Every other browser gets cloud answers.
 
 See [Hackathon entry](#hackathon-entry) for the Firebase products, the files that call them, and what was built during the submission period.
 
@@ -146,7 +146,7 @@ Firebase #BuildHybridAI 2026. Platforms: Web (Chrome), iOS, Android.
 | --- | --- | --- |
 | Firebase AI Logic | Hybrid inference for chat and for the photo scan. The live camera stream. | `src/lib/ai/web.ts`, `src/lib/chat-turn.ts`, `src/lib/scan-turn.ts`, `server/live.ts` |
 | App Check | Protects every cloud request. reCAPTCHA Enterprise in production, a debug token in development. | `src/lib/firebase.ts` |
-| Authentication | Google sign-in and guest accounts. The server checks the ID token. | `src/lib/auth/firebase-auth.tsx`, `server/auth.ts` |
+| Authentication | Google sign-in on the web and in the apps. The server checks the ID token. | `src/lib/auth/firebase-auth.tsx`, `server/auth.ts` |
 | Cloud Firestore | The signed-in user's reviews and points, so they come back on a new device. | `src/lib/cloud-store.ts`, `firestore.rules` |
 | Remote Config | The cloud model name and a mode override, changed with no new build. | `src/lib/ai/remote.ts` |
 
@@ -221,7 +221,7 @@ To run your own copy, make a Firebase project and do these steps in the Firebase
 1. Add a web app. Put its config in `.env.development.local` (see [Env files](#env-files)).
 2. AI Logic: enable the Gemini Developer API.
 3. App Check: register the web app with a reCAPTCHA Enterprise site key, and list your domain on that key. For local work, add a debug token and set `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`.
-4. Authentication: enable the Google and Anonymous providers. Add your domain to the authorized domains.
+4. Authentication: enable the Google provider. Add your domain to the authorized domains.
 5. Firestore: create the default database in production mode. Publish the rules from `firestore.rules`.
 6. Remote Config: optional. Add `ai_cloud_model` or `ai_mode` only when you want to change a default.
 
@@ -236,6 +236,21 @@ The iOS and Android apps are the same web app inside a Tauri 2 shell (`src-tauri
 | iOS | Apple Foundation Models | Gemini, through Firebase AI Logic for Swift | `ios/Sources/MomoAiPlugin.swift` |
 | Android | Gemini Nano | Gemini, through Firebase AI Logic for Kotlin | `android/src/main/java/MomoAiPlugin.kt` |
 
+**First run.** In the apps the landing page is the onboarding. "Get started", or the end of the story, opens the sign-in screen. On a phone browser the same "Get started" button shows (`src/pages/landing.tsx`). Screens tell the apps from the browser with `src/lib/platform.ts`.
+
+**Sign-in in the apps.** Google does not allow its sign-in page inside a web view, so the plugin `momo-ai` signs in natively and gives the Google ID token to Firebase Authentication (`signInWithCredential`, in `src/lib/auth/firebase-auth.tsx`):
+
+- iOS: the system sign-in sheet (`ASWebAuthenticationSession`, OAuth 2.0 with PKCE). It uses the iOS OAuth client (`CLIENT_ID`) in `GoogleService-Info.plist`.
+- Android: Credential Manager. It uses the web OAuth client (`default_web_client_id`) from `google-services.json`. Firebase needs the SHA-1 of the signing key on the Android app.
+
+**App Check in the apps.** Debug builds use the App Check debug provider: the app prints a debug token in the Xcode console or in Logcat, and you register it in the Firebase console. Release builds use App Attest (iOS) and Play Integrity (Android).
+
+**API address.** The apps load the web app from the device, so they call the server by its full address. Set it before a build:
+
+```bash
+echo "VITE_API_BASE=https://mimo-firebase.up.railway.app" >> .env.production.local
+```
+
 Before a build, add the Firebase config file of each app from the Firebase console. They are not in this repository:
 
 - iOS: `GoogleService-Info.plist` in the app target (`src-tauri/gen/apple/`).
@@ -248,7 +263,7 @@ Build steps:
    ```bash
    npm run tauri ios build
    ```
-3. Android: make the Android project one time, then build the APK.
+3. Android: make the Android project one time, then add `google-services.json` to `src-tauri/gen/android/app/` and apply the Google services Gradle plugin (`com.google.gms.google-services`) in the app module. Then build the APK.
    ```bash
    npm run tauri android init
    ```
@@ -266,7 +281,7 @@ Points are kept with your memory, in this browser, for each account (`src/state/
 
 ## Sign-in with Firebase Authentication
 
-Google, or a guest account (Firebase anonymous sign-in), in mimo's own dialog (`src/lib/auth/firebase-auth.tsx`). The app sends the Firebase ID token with each call. The server checks the token itself (`server/auth.ts`): the signature against Google's public keys, the issuer and the audience against the Firebase project id, and the expiry. It needs no service account and no secret.
+Google only, in mimo's own dialog (`src/lib/auth/firebase-auth.tsx`). The app sends the Firebase ID token with each call. The server checks the token itself (`server/auth.ts`): the signature against Google's public keys, the issuer and the audience against the Firebase project id, and the expiry. It needs no service account and no secret.
 
 The console settings are in [Firebase setup](#firebase-setup).
 
