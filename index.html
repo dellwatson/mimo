@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>mimo</title>
+    <!-- Same look as the iOS launch screen (src-tauri/gen/apple/LaunchScreen.storyboard), so the
+         WebView does not flash white before React mounts. React replaces the contents of #root. -->
+    <style>
+      .boot { position: fixed; inset: 0; background: #fbeee4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 40px; }
+      .boot img { width: 240px; height: 240px; }
+      .boot span { font: 600 30px -apple-system, system-ui, sans-serif; color: #4a1c27; }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="boot"><img src="/launch-logo.svg" alt="" /><span>mimo</span></div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
