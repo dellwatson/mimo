@@ -265,13 +265,15 @@ Build steps:
    ```bash
    npm run tauri ios build
    ```
-3. Android: make the Android project one time, then add `google-services.json` to `src-tauri/gen/android/app/` and apply the Google services Gradle plugin (`com.google.gms.google-services`) in the app module. Then build the APK.
+3. Android: the Android project is in `src-tauri/gen/android`. Install the Android SDK command-line tools, then the parts it needs (no emulator is needed):
    ```bash
-   npm run tauri android init
+   sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
    ```
+   Copy `google-services.json` to `src-tauri/gen/android/app/`. Then build one universal APK for 64-bit and 32-bit ARM phones:
    ```bash
-   npm run tauri android build -- --apk
+   npm run tauri android build -- --apk --target aarch64 --target armv7
    ```
+   The test APK is signed with the Android debug key of the build machine (`src-tauri/gen/android/app/build.gradle.kts`). Add that key's SHA-1 to the Android app in the Firebase console, or Google sign-in fails. The test APK uses the App Check debug provider (`src-tauri/gen/android/app/src/release/res/values/mimo.xml`), because an APK that is not from Google Play cannot pass Play Integrity.
 4. Copy the APK to `artifacts/apk/mimo.apk`.
 
 ## Points
