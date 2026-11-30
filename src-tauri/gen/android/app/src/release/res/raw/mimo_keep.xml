@@ -2,4 +2,4 @@
 <!-- The release build removes resources that no code names directly. The plugin momo-ai reads these by name
      (Resources.getIdentifier), so the resource shrinker must keep them. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@bool/mimo_appcheck_debug,@string/default_web_client_id" />
+    tools:keep="@bool/mimo_appcheck_debug,@bool/mimo_test_build,@string/default_web_client_id" />

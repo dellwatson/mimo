@@ -4,4 +4,6 @@
          The plugin momo-ai then uses the App Check debug provider: register the debug token
          that the app prints in Logcat in the Firebase console (App Check > Apps > Manage debug tokens). -->
     <bool name="mimo_appcheck_debug">true</bool>
+    <!-- The test APK: the web view can be inspected over USB (chrome://inspect). -->
+    <bool name="mimo_test_build">true</bool>
 </resources>
